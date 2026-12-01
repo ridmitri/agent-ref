@@ -134,23 +134,33 @@ The **Select Agent** submenu always contains all four agents. The four `agentRef
 
 ## Development
 
-### Setup
+### Setup and run
+
+Open this repository as the VS Code workspace, install its dependencies, then press `F5` and choose **Run Extension**. The prelaunch task starts the TypeScript and esbuild watchers in parallel and opens an Extension Development Host after the initial build is ready.
 
 ```bash
 npm install
-npm run compile
 ```
+
+After editing extension code, wait for the watcher output in the development window to show the rebuild has finished, then run **Developer: Reload Window** in the Extension Development Host to load the changes. Watcher diagnostics appear in their task terminals and the Problems panel. Explorer agent launches also require `WORKSPACE_PATH` to be set in the environment used to launch VS Code; see the usage instructions above.
 
 ### Testing
 
-Press `F5` in VS Code to launch Extension Development Host.
+Run the extension's Node tests with:
+
+```bash
+npm test
+```
 
 ### Build VSIX
 
+Use the project packaging command:
+
 ```bash
-npm install -g vsce
-vsce package
+npm run package:extension
 ```
+
+The command runs the production prepublish build and writes the versioned VSIX under `build/`.
 
 ## License
 

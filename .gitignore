@@ -1,7 +1,13 @@
 node_modules
 out
+dist
 .vscode-test
 *.vsix
 build/
 .DS_Store
 .privacy_checks
+!/.vscode/
+/.vscode/*
+!/.vscode/launch.json
+!/.vscode/tasks.json
+!AGENTS.md

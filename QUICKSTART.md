@@ -2,20 +2,27 @@
 
 ## Testing the Extension Locally
 
-### 1. Open in VS Code
+### 1. Open in VS Code and install dependencies
+
+Open this repository as the workspace folder in VS Code. In a terminal at the repository root, install dependencies:
 
 ```bash
-code agent-ref
+npm install
 ```
 
 ### 2. Launch Extension Development Host
 
-Open Command Palette (`Cmd+Shift+P` or `Ctrl+Shift+P`) and run:
-- **"Debug: Start Debugging"** or **"Debug: Start Without Debugging"**
+Press `F5` and choose **Run Extension**. The default prelaunch task starts the TypeScript and esbuild watchers in parallel. VS Code waits for the initial build before opening a new Extension Development Host window. Keep the task terminals available to see rebuild output and diagnostics.
 
-This will:
-- Compile the TypeScript code
-- Launch a new VS Code window (Extension Development Host) with your extension loaded
+After changing extension code, wait until the esbuild watcher reports that the build finished, then run **Developer: Reload Window** in the Extension Development Host to load the new bundle. Explorer agent launches require `WORKSPACE_PATH` to be set in the environment used to start VS Code; fully quit and restart VS Code after setting it so the extension host inherits it.
+
+### Run automated tests
+
+From the repository root, run:
+
+```bash
+npm test
+```
 
 ### 3. Test the editor commands
 
@@ -91,12 +98,13 @@ cd -- '/Users/me/work' && agent
 
 ### Build VSIX Package
 
+From the repository root, run:
+
 ```bash
-npm install -g @vscode/vsce
-vsce package
+npm run package:extension
 ```
 
-This creates `agent-ref-1.0.0.vsix`.
+This runs the production prepublish build and writes the versioned VSIX under `build/`.
 
 ### Install in VS Code
 
@@ -129,8 +137,8 @@ This creates `agent-ref-1.0.0.vsix`.
 ### Extension Not Loading
 
 - Check the Output panel → "Extension Host"
-- Check for compilation errors in Terminal
-- Ensure `out/` directory exists with compiled .js files
+- Check the TypeScript and esbuild watcher terminals and the Problems panel for build errors
+- Confirm the initial bundle was produced at `dist/extension.js`; fix any diagnostics and reload the Extension Development Host
 
 ### Terminal Not Receiving Text
 

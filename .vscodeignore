@@ -11,3 +11,7 @@ src
 test
 tsconfig.json
 *.vsix
+out/**
+build/**
+esbuild.js
+dist/**/*.map

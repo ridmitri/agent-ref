@@ -15,7 +15,7 @@
     "Other"
   ],
   "activationEvents": [],
-  "main": "./out/extension.js",
+  "main": "./dist/extension.js",
   "icon": "./resources/icon.png",
   "license": "./LICENCE",
   "contributes": {
@@ -225,11 +225,15 @@
   },
   "scripts": {
     "security": "bash scripts/scan-private-data.sh",
-    "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
+    "vscode:prepublish": "npm run typecheck && node esbuild.js --production",
+    "compile": "npm run typecheck && npm run bundle:dev",
+    "bundle:dev": "node esbuild.js",
     "package:extension": "mkdir -p build && npx @vscode/vsce package --out build/agent-ref-$npm_package_version.vsix",
-    "test": "npm run compile && node --test test/*.test.js",
-    "watch": "tsc -watch -p ./",
+    "test": "npm run compile:tests && node --test test/*.test.js",
+    "compile:tests": "tsc -p ./ --outDir out",
+    "watch": "npm run watch:tsc",
+    "watch:tsc": "tsc --noEmit --watch -p ./",
+    "watch:esbuild": "node esbuild.js --watch",
     "lint": "eslint src --ext ts",
     "typecheck": "tsc --noEmit -p ./"
   },
@@ -239,6 +243,7 @@
     "@typescript-eslint/eslint-plugin": "^6.0.0",
     "@typescript-eslint/parser": "^6.0.0",
     "eslint": "^8.0.0",
+    "esbuild": "^0.25.3",
     "typescript": "^5.0.0"
   }
 }
