@@ -123,6 +123,17 @@ function sourceEditor() {
   };
 }
 
+function editorWithSelection({ start, end, text }) {
+  return {
+    document: {
+      getText: () => text,
+      uri: { fsPath: '/workspace/notes.md' },
+      languageId: 'markdown'
+    },
+    selection: { start, end }
+  };
+}
+
 function previewArgument(text = 'selected preview text') {
   return {
     webview: 'markdown.preview',
@@ -295,28 +306,64 @@ test('unsupported view without an editor keeps the existing no-editor feedback',
   assert.deepEqual(harness.clipboardAccess, []);
 });
 
-test('editor commands preserve reference ranges and each command option', async () => {
-  const reference = '/workspace/notes.md:3:4-4:0';
-  const cases = [
+test('all editor commands format nonempty selections as absolute-path ranges', async () => {
+  const commands = [
     { id: 'agentRef.copySend', writesClipboard: true, sends: true },
     { id: 'agentRef.copyOnly', writesClipboard: true, sends: false },
     { id: 'agentRef.sendOnly', writesClipboard: false, sends: true }
   ];
+  const selections = [
+    {
+      name: 'single line',
+      start: { line: 4, character: 2 },
+      end: { line: 4, character: 7 },
+      text: 'single-line selected content',
+      lineOnly: '5',
+      withColumns: '5:2-7'
+    },
+    {
+      name: 'multiline',
+      start: { line: 2, character: 1 },
+      end: { line: 4, character: 3 },
+      text: 'multiline selected content',
+      lineOnly: '3-5',
+      withColumns: '3:1-5:3'
+    },
+    {
+      name: 'multiline ending at column zero',
+      start: { line: 2, character: 4 },
+      end: { line: 4, character: 0 },
+      text: 'column-zero selected content',
+      lineOnly: '3-4',
+      withColumns: '3:4-4:0'
+    }
+  ];
 
-  for (const { id, writesClipboard, sends } of cases) {
-    const harness = activateHarness({
-      editor: sourceEditor(),
-      configuration: { includeColumnRange: true }
-    });
-    await harness.handlers.get(id)();
+  for (const selection of selections) {
+    for (const includeColumns of [false, true]) {
+      const reference = `/workspace/notes.md:${includeColumns ? selection.withColumns : selection.lineOnly}`;
+      for (const { id, writesClipboard, sends } of commands) {
+        const harness = activateHarness({
+          editor: editorWithSelection(selection),
+          configuration: { includeColumnRange: includeColumns }
+        });
+        await harness.handlers.get(id)();
 
-    assert.deepEqual(
-      harness.clipboardAccess,
-      writesClipboard ? [['write', reference]] : []
-    );
-    assert.equal(harness.calls.some(([kind, text]) =>
-      kind === 'sendText' && text === reference
-    ), sends);
+        assert.deepEqual(
+          harness.clipboardAccess,
+          writesClipboard ? [['write', reference]] : []
+        );
+        assert.equal(harness.calls.some(([kind, text]) =>
+          kind === 'sendText' && text === reference
+        ), sends);
+        const deliveredPayload = writesClipboard
+          ? harness.clipboardAccess.find(([kind]) => kind === 'write')[1]
+          : harness.calls.find(([kind]) => kind === 'sendText')[1];
+        assert.equal(deliveredPayload, reference);
+        assert.equal(deliveredPayload.includes(selection.text), false);
+        assert.equal(deliveredPayload.includes('<selected_text>'), false);
+      }
+    }
   }
 });
 
@@ -369,12 +416,16 @@ test('preview clipboard write failure does not send selected text', async () => 
   assert.equal(harness.calls.some(([kind]) => kind === 'status'), false);
 });
 
-test('source editor selected text uses absolute path and selected_text tags', async () => {
-  const editor = sourceEditor();
-  editor.document.uri.fsPath = '/Users/dryzhov/work/fe/conmon/.work/DP-20234_custom_point_elements/.meta.DP-20234_custom_point_elements.yml';
-  editor.document.getText = () => 'projectPath';
+test('cursor-only editor invocation remains an absolute-path line reference', async () => {
+  const editor = editorWithSelection({
+    start: { line: 2, character: 4 },
+    end: { line: 2, character: 4 },
+    text: ''
+  });
   const harness = activateHarness({ editor });
-  await harness.handlers.get('agentRef.sendOnly')();
-  assert.ok(harness.calls.some(([kind, text]) => kind === 'sendText' &&
-    text === editor.document.uri.fsPath + ':<selected_text>projectPath</selected_text>'));
+
+  await harness.handlers.get('agentRef.copyOnly')();
+
+  assert.deepEqual(harness.clipboardAccess, [['write', '/workspace/notes.md:3']]);
+  assert.equal(harness.clipboardAccess[0][1].includes('<selected_text>'), false);
 });

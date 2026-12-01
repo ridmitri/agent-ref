@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.0] - 2026-12-01
+
+### Changed
+
+- Reference commands now use line ranges for editor selections; selected-text payloads are reserved for Markdown preview selections.
+
 ## [1.0.16] - 2026-10-29
 
 ### Added

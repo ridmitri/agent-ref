@@ -237,13 +237,10 @@ async function executeCommand(
       return;
     }
 
-    // Preserve the existing source-editor reference format.
+    // Editor selections are always represented by their source line range.
     const range = computeLineRange(editor, includeColumns);
     const absolutePath = resolvePath(editor.document.uri);
-    const selectedText = editor.document.getText(editor.selection);
-    payload = selectedText.length > 0
-      ? formatPreviewSelection(absolutePath, selectedText)
-      : formatRef({ path: absolutePath, range });
+    payload = formatRef({ path: absolutePath, range });
   }
 
   // Copy variants write the chosen payload. Send-only restores the temporary

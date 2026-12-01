@@ -1,6 +1,8 @@
 .vscode
 .vscode-test
 .work
+.privacy_checks
+AGENTS.md
 .github
 .eslintrc.json
 scripts
